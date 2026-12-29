@@ -1,5 +1,7 @@
 # h-coontrol — MarrowFX
 
+**Live Demo:** [https://nikola36900-debug.github.io/h-coontrol/](https://nikola36900-debug.github.io/h-coontrol/)
+
 Real-time webcam AR & hand-gesture VFX web studio in an EX8-inspired monochrome pixel theme. Built with HTML5 Canvas, Web Audio API, and local MediaPipe Tasks Vision tracking (no backend required).
 
 ## Features
