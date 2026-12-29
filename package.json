@@ -1,0 +1,11 @@
+{
+  "name": "marrow-fx",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real-time webcam AR & hand-gesture VFX studio (Fire, Blue Fire, Punch, Lightning, Blast, Web, Runes, Full Body X-Ray + Heart)",
+  "scripts": {
+    "start": "node serve.mjs",
+    "dev": "node serve.mjs"
+  }
+}

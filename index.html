@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MARROWFX — Gesture VFX Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <!-- Hidden webcam source video -->
+      <video id="webcam" playsinline muted autoplay></video>
+
+      <!-- Main full-viewport AR compositing canvas -->
+      <canvas id="fx-canvas" aria-label="Interactive AR VFX canvas"></canvas>
+
+      <!-- Air-pointer reticle for gesture toolbar hover/dwell -->
+      <div class="air-cursor" id="air-cursor" aria-hidden="true">
+        <svg viewBox="0 0 44 44">
+          <rect class="cursor-box" x="4" y="4" width="36" height="36" />
+          <circle class="cursor-bg" cx="22" cy="22" r="14" />
+          <circle class="cursor-ring" id="cursor-ring" cx="22" cy="22" r="14" />
+          <circle class="cursor-dot" cx="22" cy="22" r="2.5" />
+        </svg>
+      </div>
+
+      <!-- Camera shutter flash -->
+      <div class="flash-overlay" id="flash-overlay" aria-hidden="true"></div>
+
+      <!-- EX8 Monochrome Top Header -->
+      <header class="hud-top" id="hud-top" aria-label="VFX Controls">
+        <div class="topbar-frame">
+          <!-- Left pixel brand mark -->
+          <div class="topbar-brand">
+            <div class="brand-logo">M//X</div>
+            <div class="brand-kicker">MARROWFX</div>
+          </div>
+
+          <!-- Center mode tabs -->
+          <nav class="toolbar" id="toolbar" role="toolbar" aria-label="Gesture VFX Modes"></nav>
+
+          <!-- Right utility strip -->
+          <div class="topbar-utils" id="topbar-utils"></div>
+        </div>
+
+        <!-- Subtle dashed secondary status & camera filter ribbon -->
+        <div class="ledger-strip" id="ledger-strip">
+          <div class="ledger-status">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">INIT</span>
+          </div>
+          <div class="filter-bar" id="filter-bar" role="group" aria-label="Camera filters"></div>
+          <div class="ledger-coords" id="ledger-coords">RES 1280×720 · FPS 60</div>
+        </div>
+
+        <!-- Brief selection toast -->
+        <div class="selected-toast" id="selected-toast" role="status" aria-live="polite"></div>
+      </header>
+
+      <!-- Left EX8 Side Panel -->
+      <aside class="side-wing left" id="wing-left" aria-label="Tracking metrics">
+        <div class="wing-vert-label">TRACKING LIVE</div>
+        <div class="wing-stack">
+          <section class="ex-panel">
+            <header class="ex-panel-hd">
+              <span>TRACKING</span>
+              <span class="ex-rule"></span>
+            </header>
+            <div class="ex-kpi-grid">
+              <div class="ex-kpi">
+                <span class="ex-kpi-val" id="kpi-hands">00</span>
+                <span class="ex-kpi-lbl">hands</span>
+              </div>
+              <div class="ex-kpi">
+                <span class="ex-kpi-val" id="kpi-fps">60</span>
+                <span class="ex-kpi-lbl">fps</span>
+              </div>
+              <div class="ex-kpi">
+                <span class="ex-kpi-val" id="kpi-vel">000</span>
+                <span class="ex-kpi-lbl">velocity</span>
+              </div>
+              <div class="ex-kpi">
+                <span class="ex-kpi-val sm" id="kpi-gesture">IDLE</span>
+                <span class="ex-kpi-lbl">gesture</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="ex-panel">
+            <header class="ex-panel-hd">
+              <span>FLUX</span>
+              <span class="ex-meta" id="flux-peak">0%</span>
+            </header>
+            <canvas class="mini-chart" id="chart-energy" width="200" height="58"></canvas>
+          </section>
+
+          <section class="ex-panel">
+            <header class="ex-panel-hd">
+              <span>MODES</span>
+              <span class="ex-rule"></span>
+            </header>
+            <table class="ex-table" id="mode-index-table">
+              <thead>
+                <tr><th>#</th><th>EFFECT</th><th>ST</th></tr>
+              </thead>
+              <tbody id="mode-index-body"></tbody>
+            </table>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Right EX8 Side Panel -->
+      <aside class="side-wing right" id="wing-right" aria-label="Telemetry and log">
+        <div class="wing-stack">
+          <section class="ex-panel">
+            <header class="ex-panel-hd">
+              <span id="right-panel-title">SCAN DATA</span>
+              <span class="ex-meta" id="dv-subject-code">FX</span>
+            </header>
+            <div class="ex-rows">
+              <div class="ex-row"><span>Mode</span><b id="tele-mode">FIRE</b></div>
+              <div class="ex-row"><span>Pose</span><b id="tele-pose">SCAN</b></div>
+              <div class="ex-row"><span>Sync</span><b id="tele-sync">99.2%</b></div>
+              <div class="ex-row"><span>Heart</span><b id="tele-heart">IN CHEST</b></div>
+            </div>
+          </section>
+
+          <section class="ex-panel">
+            <header class="ex-panel-hd">
+              <span>SIGNAL</span>
+              <span class="ex-meta"><span id="tele-bpm">74</span> BPM</span>
+            </header>
+            <div class="ex-signal-mini">
+              <div><small>temp</small><b id="tele-temp">36.8°C</b></div>
+              <div><small>hands</small><b id="tele-hands">0</b></div>
+              <div><small>fps</small><b id="tele-fps">60</b></div>
+            </div>
+            <canvas class="mini-chart" id="chart-pulse" width="200" height="54"></canvas>
+          </section>
+
+          <section class="ex-panel">
+            <header class="ex-panel-hd">
+              <span>LOG</span>
+              <span class="ex-rule"></span>
+            </header>
+            <ul class="ex-event-log" id="event-log">
+              <li><span class="ev-dot"></span><span>System ready</span><b>00:00</b></li>
+            </ul>
+          </section>
+        </div>
+        <div class="wing-vert-label right">TELEMETRY</div>
+      </aside>
+
+      <!-- Punch Mode Side HUD -->
+      <section class="punch-hud" id="punch-hud" hidden aria-label="Punch challenge HUD">
+        <div class="punch-stat left ex-card">
+          <span class="punch-label" id="punch-left-label">READY</span>
+          <span class="punch-num" id="punch-left-count">00</span>
+          <span class="punch-sub" id="punch-left-pps">0.0 / sec</span>
+        </div>
+        <div class="punch-stat right ex-card">
+          <span class="punch-label" id="punch-right-label">GET READY</span>
+          <span class="punch-timer" id="punch-right-timer">3</span>
+          <span class="punch-count-big" id="punch-right-count">00</span>
+        </div>
+      </section>
+
+      <!-- Punch Challenge Result Card — positioned cleanly on the RIGHT side -->
+      <div class="punch-result ex-card" id="punch-result" hidden>
+        <div class="punch-result-kicker">ROUND COMPLETE</div>
+        <div class="punch-result-title" id="punch-result-title">
+          <span id="punch-result-total">0</span> IMPACTS<br />IN 10.0s
+        </div>
+        <div class="punch-result-meta" id="punch-result-meta">
+          0.0 / sec · best 00
+        </div>
+        <button class="btn-ex primary" id="punch-retry-btn" type="button">
+          <span>RESTART</span>
+          <span class="arrow">↗</span>
+        </button>
+      </div>
+
+      <!-- Punch Start Trigger (bottom-right side) -->
+      <button class="punch-start-fab btn-ex primary" id="punch-start-fab" type="button" hidden>
+        <span>START 10S</span>
+        <span class="arrow">↗</span>
+      </button>
+
+      <!-- Bottom EX8 Footer Strip -->
+      <footer class="hud-bottom" id="hud-bottom">
+        <div class="bottom-frame">
+          <div class="gesture-callout">
+            <span class="callout-tag">ACTION</span>
+            <span class="callout-action" id="callout-action">open your palm</span>
+            <span class="callout-sep">/</span>
+            <span class="callout-mode" id="callout-mode">FIRE</span>
+          </div>
+          <div class="hint-bar" id="hint-bar">
+            Point at top bar to switch · [1-9] modes · [F] filter · [H] HUD · [C] clear
+          </div>
+          <div class="carousel-mini" id="mode-carousel">
+            <button type="button" class="carousel-item side" id="carousel-prev"></button>
+            <span class="carousel-item active" id="carousel-curr"></span>
+            <button type="button" class="carousel-item side" id="carousel-next"></button>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Welcome Screen (EX8 Monochrome Pixel Editorial Style) -->
+      <section class="welcome" id="welcome">
+        <div class="welcome-shell">
+          <div class="welcome-topbar">
+            <span class="brand-logo lg">M//X</span>
+            <span class="welcome-menu-tag">GESTURE VFX STUDIO</span>
+          </div>
+
+          <div class="welcome-hero">
+            <div class="welcome-copy">
+              <h1>CREATING<br />BETTER<br />AR EFFECTS</h1>
+              <p class="welcome-desc">
+                Real-time hand and body VFX in your browser — fire, lightning, plasma blasts,
+                webs, runes, punch shatter tests, and full-body X-ray scan with heart extraction.
+              </p>
+              <div class="welcome-actions">
+                <button class="btn-ex primary" id="start-cam-btn" type="button">
+                  <span>START CAMERA</span>
+                  <span class="arrow">↗</span>
+                </button>
+                <button class="btn-ex secondary" id="start-demo-btn" type="button">
+                  <span>TRY DEMO</span>
+                  <span class="arrow">↗</span>
+                </button>
+              </div>
+              <p class="welcome-error" id="welcome-error" hidden></p>
+            </div>
+
+            <!-- Decorative geometric wireframe cube glyph -->
+            <div class="welcome-art" aria-hidden="true">
+              <svg viewBox="0 0 220 220" fill="none">
+                <polygon points="110,18 190,62 190,152 110,196 30,152 30,62" stroke="#fff" stroke-width="1.2" opacity="0.85" />
+                <polygon points="110,18 190,62 110,106 30,62" fill="rgba(255,255,255,0.1)" stroke="#fff" stroke-width="1" />
+                <line x1="110" y1="106" x2="110" y2="196" stroke="#fff" stroke-width="1.1" />
+                <polygon points="56,120 96,100 96,142 56,162" stroke="rgba(255,255,255,0.55)" stroke-width="1" />
+                <polygon points="134,138 164,122 164,154 134,170" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.75)" stroke-width="1" />
+                <rect x="38" y="34" width="6" height="6" fill="#fff" opacity="0.7" />
+                <rect x="176" y="168" width="8" height="8" fill="#fff" opacity="0.5" />
+                <rect x="160" y="30" width="5" height="5" fill="#fff" opacity="0.4" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="welcome-stats">
+            <div><span class="st-num">08</span><span class="st-lbl">live VFX modes</span></div>
+            <div><span class="st-num">60+</span><span class="st-lbl">target frame rate</span></div>
+            <div><span class="st-num">21</span><span class="st-lbl">hand landmarks</span></div>
+            <div><span class="st-num">100%</span><span class="st-lbl">local processing</span></div>
+          </div>
+
+          <div class="welcome-foot">
+            <span>FIRE · BLUE FIRE · PUNCH · LIGHTNING · BLAST · WEB · RUNES · X-RAY</span>
+            <span>ZERO VIDEO LEAVES YOUR DEVICE</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Snapshot toast -->
+      <div class="photo-toast" id="photo-toast" hidden>SNAPSHOT SAVED</div>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
